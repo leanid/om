@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <initializer_list>
+#include <print>
 
 #include <ucontext.h>
 
@@ -82,10 +83,11 @@ void crash_with_null_file()
 {
     // Файла нет, поэтому fopen вернёт nullptr. Проверки результата нет:
     // следующий же fgets разыменует нулевой указатель.
-    std::FILE* file = std::fopen(g_missing_path, "r");
+    std::FILE* file = std::fopen(g_missing_path, "rb");
 
     char buffer[128]{};
     std::fgets(buffer, sizeof(buffer), file);
+    std::fprintf(file, "%s", buffer);
     std::fclose(file);
 }
 
@@ -95,7 +97,7 @@ int main(int argc, char** argv)
 {
     install_crash_handler(argc > 0 ? argv[0] : "<unknown>");
 
-    std::printf("01-4-hello-crash: null pointer example\n");
+    std::println("{}", "01-4-hello-crash: null pointer example");
     std::printf("path: %s\n", g_missing_path);
     std::printf("opening a missing file without checking the result...\n");
     std::fflush(stdout);
