@@ -9,7 +9,7 @@
 
 #include <ucontext.h>
 
-namespace
+namespace om
 {
 
 constexpr const char* g_missing_path =
@@ -91,18 +91,18 @@ void crash_with_null_file()
     std::fclose(file);
 }
 
-} // namespace
+} // namespace om
 
 int main(int argc, char** argv)
 {
-    install_crash_handler(argc > 0 ? argv[0] : "<unknown>");
+    om::install_crash_handler(argc > 0 ? argv[0] : "<unknown>");
 
     std::println("{}", "01-4-hello-crash: null pointer example");
-    std::println("path: {}\n", g_missing_path);
+    std::println("path: {}\n", om::g_missing_path);
     std::println("{}", "opening a missing file without checking the result...");
     std::fflush(stdout);
 
-    crash_with_null_file();
+    om::crash_with_null_file();
 
     std::println("unreachable");
     return EXIT_SUCCESS;
