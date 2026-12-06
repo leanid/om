@@ -48,10 +48,10 @@ void crash_handler(int signal, siginfo_t* info, void* raw_context)
     }
     om::print_process_info(stdout, g_program);
 
-    std::fprintf(stdout, "\nregisters:\n");
+    std::println(stdout, "{}", "\nregisters:");
     om::print_registers(stdout, context);
 
-    std::fprintf(stdout, "\nbacktrace:\n");
+    std::println(stdout, "{}", "\nbacktrace:");
     om::print_backtrace(stdout, context);
 
     // _Exit, а не exit: после SIGSEGV нельзя доверять ни куче, ни stdio.
@@ -85,9 +85,9 @@ void crash_with_null_file()
     // следующий же fgets разыменует нулевой указатель.
     std::FILE* file = std::fopen(g_missing_path, "rb");
 
-    char buffer[128]{};
-    std::fgets(buffer, sizeof(buffer), file);
-    std::fprintf(file, "%s", buffer);
+    std::array<char, 128> buffer{};
+    std::fgets(buffer.data(), buffer.size(), file);
+    std::print(file, "%s", buffer);
     std::fclose(file);
 }
 
@@ -98,12 +98,12 @@ int main(int argc, char** argv)
     install_crash_handler(argc > 0 ? argv[0] : "<unknown>");
 
     std::println("{}", "01-4-hello-crash: null pointer example");
-    std::printf("path: %s\n", g_missing_path);
-    std::printf("opening a missing file without checking the result...\n");
+    std::println("path: {}\n", g_missing_path);
+    std::println("{}", "opening a missing file without checking the result...");
     std::fflush(stdout);
 
     crash_with_null_file();
 
-    std::printf("unreachable\n");
+    std::println("unreachable");
     return EXIT_SUCCESS;
 }
