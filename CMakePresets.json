@@ -249,6 +249,13 @@
   ],
   "testPresets": [
     {
+      "name": "ninja-llvm",
+      "configurePreset": "ninja-llvm",
+      "configuration": "Debug",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" }
+    },
+    {
       "name": "ninja",
       "configurePreset": "ninja",
       "output": { "outputOnFailure": true },
