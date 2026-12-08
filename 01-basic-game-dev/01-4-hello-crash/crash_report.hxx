@@ -1,12 +1,5 @@
 #pragma once
 
-// Общие утилиты для обоих примеров: имена сигналов, регистры и разворот
-// стека через libunwind. Заголовок header-only, чтобы примеры оставались
-// маленькими и самостоятельными.
-
-#include <libunwind.h>
-#include <ucontext.h>
-
 #include <csignal>
 #include <cstdint>
 #include <cstdio>
@@ -15,7 +8,14 @@
 #include <cxxabi.h>
 #include <dlfcn.h>
 #include <sys/syscall.h>
+#include <ucontext.h>
 #include <unistd.h>
+
+// Общие утилиты для обоих примеров: имена сигналов, регистры и разворот
+// стека через libunwind. Заголовок header-only, чтобы примеры оставались
+// маленькими и самостоятельными.
+#define UNW_LOCAL_ONLY
+#include <libunwind.h>
 
 namespace om
 {
