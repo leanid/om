@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <print>
 
 #include <cxxabi.h>
 #include <dlfcn.h>
@@ -146,11 +147,8 @@ inline const char* signal_code_name(int signal, int code)
 
 inline void print_process_info(std::FILE* out, const char* program)
 {
-    std::fprintf(out, "binary: %s\n", program);
-    std::fprintf(out,
-                 "pid: %d, tid: %ld\n",
-                 static_cast<int>(::getpid()),
-                 static_cast<long>(::syscall(SYS_gettid)));
+    std::println(out, "binary: {}", program);
+    std::println(out, "pid: {}, tid: {}\n", ::getpid(), ::syscall(SYS_gettid));
 }
 
 inline void print_registers(std::FILE* out, const ucontext_t* context)
@@ -158,11 +156,11 @@ inline void print_registers(std::FILE* out, const ucontext_t* context)
 #if defined(__x86_64__) && defined(REG_RIP)
     const auto& registers = context->uc_mcontext.gregs;
 
-    std::fprintf(out,
-                 "  RIP=%016llx  RSP=%016llx  RBP=%016llx\n",
-                 static_cast<unsigned long long>(registers[REG_RIP]),
-                 static_cast<unsigned long long>(registers[REG_RSP]),
-                 static_cast<unsigned long long>(registers[REG_RBP]));
+    std::print(out,
+               "  RIP={}  RSP={}  RBP={}\n",
+               registers[REG_RIP],
+               registers[REG_RSP],
+               registers[REG_RBP]);
     std::fprintf(out,
                  "  RAX=%016llx  RBX=%016llx  RCX=%016llx  RDX=%016llx\n",
                  static_cast<unsigned long long>(registers[REG_RAX]),
@@ -231,8 +229,8 @@ inline void print_backtrace(std::FILE*        out,
 
     if (init_result < 0)
     {
-        std::fprintf(
-            out, "  <unw_init_local failed: %s>\n", unw_strerror(init_result));
+        std::print(
+            out, "  <unw_init_local failed: {}>\n", unw_strerror(init_result));
         return;
     }
 
