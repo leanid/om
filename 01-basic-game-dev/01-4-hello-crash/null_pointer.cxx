@@ -25,25 +25,25 @@ void crash_handler(int signal, siginfo_t* info, void* raw_context)
 {
     auto* context = static_cast<ucontext_t*>(raw_context);
 
-    std::fprintf(stdout, "\n=== fatal signal ===\n");
-    std::fprintf(stdout, "signal: %d (%s)\n", signal, om::signal_name(signal));
+    std::print(stdout, "{}", "\n=== fatal signal ===\n");
+    std::print(stdout, "signal: {} ({})\n", signal, om::signal_name(signal));
     if (info != nullptr)
     {
-        std::fprintf(stdout,
-                     "code:   %d (%s)\n",
-                     info->si_code,
-                     om::signal_code_name(signal, info->si_code));
+        std::print(stdout,
+                   "code:   {} ({})\n",
+                   info->si_code,
+                   om::signal_code_name(signal, info->si_code));
         if (signal == SIGSEGV || signal == SIGBUS || signal == SIGILL ||
             signal == SIGFPE || signal == SIGTRAP)
         {
-            std::fprintf(stdout, "address: %p\n", info->si_addr);
+            std::print(stdout, "address: {}\n", info->si_addr);
         }
         if (info->si_errno != 0)
         {
-            std::fprintf(stdout,
-                         "errno:   %d (%s)\n",
-                         info->si_errno,
-                         std::strerror(info->si_errno));
+            std::print(stdout,
+                       "errno:   {} ({})\n",
+                       info->si_errno,
+                       std::strerror(info->si_errno));
         }
     }
     om::print_process_info(stdout, g_program);
@@ -64,7 +64,9 @@ void install_crash_handler(const char* program)
 {
     g_program = program;
 
-    struct sigaction action{};
+    struct sigaction action
+    {
+    };
     action.sa_sigaction = &crash_handler;
     sigemptyset(&action.sa_mask);
     action.sa_flags = SA_SIGINFO | SA_RESTART;
@@ -87,7 +89,7 @@ void crash_with_null_file()
 
     std::array<char, 128> buffer{};
     std::fgets(buffer.data(), buffer.size(), file);
-    std::print(file, "%s", buffer);
+    std::print(file, "{}", buffer);
     std::fclose(file);
 }
 
