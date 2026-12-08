@@ -154,39 +154,41 @@ inline void print_process_info(std::FILE* out, const char* program)
 inline void print_registers(std::FILE* out, const ucontext_t* context)
 {
 #if defined(__x86_64__) && defined(REG_RIP)
-    const auto& registers = context->uc_mcontext.gregs;
+    // В ucontext_t регистры хранятся в знаковом типе. Печатаем все 64 бита.
+    const auto read_register = [context](int index)
+    { return static_cast<std::uint64_t>(context->uc_mcontext.gregs[index]); };
 
     std::print(out,
-               "  RIP={}  RSP={}  RBP={}\n",
-               registers[REG_RIP],
-               registers[REG_RSP],
-               registers[REG_RBP]);
-    std::fprintf(out,
-                 "  RAX=%016llx  RBX=%016llx  RCX=%016llx  RDX=%016llx\n",
-                 static_cast<unsigned long long>(registers[REG_RAX]),
-                 static_cast<unsigned long long>(registers[REG_RBX]),
-                 static_cast<unsigned long long>(registers[REG_RCX]),
-                 static_cast<unsigned long long>(registers[REG_RDX]));
-    std::fprintf(out,
-                 "  RSI=%016llx  RDI=%016llx  RFLAGS=%016llx\n",
-                 static_cast<unsigned long long>(registers[REG_RSI]),
-                 static_cast<unsigned long long>(registers[REG_RDI]),
-                 static_cast<unsigned long long>(registers[REG_EFL]));
-    std::fprintf(out,
-                 "  R8 =%016llx  R9 =%016llx  R10=%016llx  R11=%016llx\n",
-                 static_cast<unsigned long long>(registers[REG_R8]),
-                 static_cast<unsigned long long>(registers[REG_R9]),
-                 static_cast<unsigned long long>(registers[REG_R10]),
-                 static_cast<unsigned long long>(registers[REG_R11]));
-    std::fprintf(out,
-                 "  R12=%016llx  R13=%016llx  R14=%016llx  R15=%016llx\n",
-                 static_cast<unsigned long long>(registers[REG_R12]),
-                 static_cast<unsigned long long>(registers[REG_R13]),
-                 static_cast<unsigned long long>(registers[REG_R14]),
-                 static_cast<unsigned long long>(registers[REG_R15]));
+               "  RIP={:#018x}  RSP={:#018x}  RBP={:#018x}\n",
+               read_register(REG_RIP),
+               read_register(REG_RSP),
+               read_register(REG_RBP));
+    std::print(out,
+               "  RAX={:#018x}  RBX={:#018x}  RCX={:#018x}  RDX={:#018x}\n",
+               read_register(REG_RAX),
+               read_register(REG_RBX),
+               read_register(REG_RCX),
+               read_register(REG_RDX));
+    std::print(out,
+               "  RSI={:#018x}  RDI={:#018x}  RFLAGS={:#018x}\n",
+               read_register(REG_RSI),
+               read_register(REG_RDI),
+               read_register(REG_EFL));
+    std::print(out,
+               "  R8 ={:#018x}  R9 ={:#018x}  R10={:#018x}  R11={:#018x}\n",
+               read_register(REG_R8),
+               read_register(REG_R9),
+               read_register(REG_R10),
+               read_register(REG_R11));
+    std::print(out,
+               "  R12={:#018x}  R13={:#018x}  R14={:#018x}  R15={:#018x}\n",
+               read_register(REG_R12),
+               read_register(REG_R13),
+               read_register(REG_R14),
+               read_register(REG_R15));
 #else
     (void)context;
-    std::fprintf(out, "  <register dump is implemented for x86_64 only>\n");
+    std::print(out, "  <register dump is implemented for x86_64 only>\n");
 #endif
 }
 
@@ -194,10 +196,10 @@ inline void print_registers(std::FILE* out, const ucontext_t* context)
 // ядро положило в ucontext_t. nullptr - разворачиваем стек от текущей
 // функции (так работает обработчик std::terminate).
 //
-// ВАЖНО: libunwind, dladdr и __cxa_demangle не являются async-signal-safe.
-// Для учебного crash reporter'а это нормально, но в production обработчик
-// сигнала обычно пишет минимум через write() или разбирает core dump
-// отдельным процессом.
+// ВАЖНО: std::print, libunwind, dladdr и __cxa_demangle нельзя безопасно
+// вызывать из обработчика сигнала (они не async-signal-safe). В production
+// обычно пишут минимум через write() или разбирают core dump отдельным
+// процессом.
 inline void print_backtrace(std::FILE*        out,
                             const ucontext_t* signal_context = nullptr,
                             int               skip_frames    = 0,
@@ -273,32 +275,33 @@ inline void print_backtrace(std::FILE*        out,
 
         if (name_result == 0)
         {
-            int   demangle_status = 0;
+            int demangle_status = 0;
+            // https://itanium-cxx-abi.github.io/cxx-abi/abi.html#demangler
             char* demangled =
                 abi::__cxa_demangle(symbol, nullptr, nullptr, &demangle_status);
             const char* printable_name =
                 demangle_status == 0 && demangled != nullptr ? demangled
                                                              : symbol;
 
-            std::fprintf(out,
-                         "  #%-2d %p  %s + 0x%llx  (%s + 0x%llx)\n",
-                         frame,
-                         reinterpret_cast<void*>(instruction_pointer),
-                         printable_name,
-                         static_cast<unsigned long long>(symbol_offset),
-                         module_name,
-                         static_cast<unsigned long long>(module_offset));
+            std::print(out,
+                       "  #{:<2} {:#x}  {} + {:#x}  ({} + {:#x})\n",
+                       frame,
+                       instruction_pointer,
+                       printable_name,
+                       symbol_offset,
+                       module_name,
+                       module_offset);
             std::free(demangled);
         }
         else
         {
-            std::fprintf(out,
-                         "  #%-2d %p  <no symbol: %s>  (%s + 0x%llx)\n",
-                         frame,
-                         reinterpret_cast<void*>(instruction_pointer),
-                         unw_strerror(name_result),
-                         module_name,
-                         static_cast<unsigned long long>(module_offset));
+            std::print(out,
+                       "  #{:<2} {:#x}  <no symbol: {}>  ({} + {:#x})\n",
+                       frame,
+                       instruction_pointer,
+                       unw_strerror(name_result),
+                       module_name,
+                       module_offset);
         }
 
         if (unw_step(&cursor) <= 0)
