@@ -278,7 +278,7 @@ externalproject_add(
 externalproject_add(
     Boost
     GIT_REPOSITORY https://github.com/boostorg/boost.git
-    GIT_TAG boost-1.92.0
+    GIT_TAG boost-1.93.0
     GIT_PROGRESS ON
     GIT_SHALLOW ON
     # fix boost-1.92.0 + CMake >= 4.5 (boostorg/boost#1162): Boost.Locale's
